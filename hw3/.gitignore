@@ -1,0 +1,4 @@
+.env
+api
+*.exe
+.DS_Store
