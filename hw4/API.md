@@ -86,6 +86,7 @@ cities 1 ────< N places N >──── 1 categories          places N >
 | category | string \| null | read-only, name of the category |
 | avg_rating | number | read-only, average of the place's review ratings, 1 decimal; `0` if no reviews |
 | reviews_count | integer | read-only |
+| photo_url | string | read-only, e.g. `/uploads/1-42f03f260584.png`; `""` when the place has no photo (set it with `PUT /api/places/{id}/photo`) |
 | created_at | string | read-only |
 
 ### Review
@@ -141,9 +142,12 @@ cities 1 ────< N places N >──── 1 categories          places N >
 | 37 | PUT | `/api/me/favorites/{place_id}` | replace the note (auth) | 200 |
 | 38 | PATCH | `/api/me/favorites/{place_id}` | update the note (auth) | 200 |
 | 39 | DELETE | `/api/me/favorites/{place_id}` | remove from favourites (auth) | 204 |
+| 40 | PUT | `/api/places/{id}/photo` | **upload / replace the photo of a place** (auth) | 200 |
+| 41 | DELETE | `/api/places/{id}/photo` | remove the photo of a place (auth) | 204 |
+| 42 | GET | `/uploads/{name}` | the photo file itself (public) | 200 |
 | – | GET | `/health` | liveness probe (not part of the data API) | 200 |
 
-Endpoints 7, 14, 21 and 22 work with related data; 27–39 are the authentication, account and favourites endpoints. Any other method on a listed path returns `405`; any other path returns `404`.
+Endpoints 7, 14, 21 and 22 work with related data; 27–39 are the authentication, account and favourites endpoints; 40–42 are place photos. Any other method on a listed path returns `405`; any other path returns `404`.
 
 ---
 
@@ -330,6 +334,21 @@ Adds a review to the place; `place_id` comes from the URL.
 
 **201** – the created review, `Location: /api/reviews/12`. The place's `avg_rating` and `reviews_count` update accordingly.
 **Errors:** `400` malformed JSON / `"rating": 4.5` (not an integer) · `404` place not found · `422` `{"error": "validation failed", "details": {"rating": "must be an integer between 1 and 5"}}`.
+
+### 40. `PUT /api/places/{id}/photo`  (auth)
+Uploads the photo of a place, replacing the previous one (the old file is deleted).
+**Body:** `multipart/form-data` with one file field named `photo` — JPEG, PNG or WebP, at most 5 MB. The type is detected from the file content, not from its name.
+```bash
+curl -X PUT http://localhost:8080/api/places/1/photo -H "Authorization: Bearer $TOKEN" -F photo=@charyn.jpg
+```
+**200** – the updated place (`photo_url` is set).
+**Errors:** `400` not multipart · `401` no/invalid token · `404` place not found · `413` file larger than 5 MB · `422` `photo` missing or not JPEG/PNG/WebP.
+
+### 41. `DELETE /api/places/{id}/photo`  (auth)
+**204** – no body. **Errors:** `400` · `401` · `404` place not found, or the place has no photo. Deleting a place also deletes its photo file.
+
+### 42. `GET /uploads/{name}`
+Public, cacheable file download of a stored photo (use the `photo_url` from a place). **404** `{"error": "photo not found"}`.
 
 ---
 

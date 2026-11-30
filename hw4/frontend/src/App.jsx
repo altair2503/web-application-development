@@ -1,6 +1,6 @@
 import { BrowserRouter, Link, Route, Routes, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth.jsx';
-import { RequireAuth } from './components.jsx';
+import { Logo, RequireAuth } from './components.jsx';
 import PlacesList from './pages/PlacesList.jsx';
 import PlaceDetail from './pages/PlaceDetail.jsx';
 import Login from './pages/Login.jsx';
@@ -19,7 +19,7 @@ function Header() {
 
   return (
     <header className="header">
-      <Link to="/" className="brand">City Insights</Link>
+      <Link to="/" className="brand"><Logo size={30} /> City Insights</Link>
       <nav>
         <Link to="/">Places</Link>
         {user ? (

@@ -27,7 +27,8 @@ a:hover { text-decoration: underline; }
   padding: 0.75rem 1.5rem; background: var(--surface); border-bottom: 1px solid var(--border);
 }
 .header nav { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
-.brand { font-weight: 700; font-size: 1.1rem; color: var(--text); }
+.brand { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 1.1rem; color: var(--text); }
+.brand:hover { text-decoration: none; }
 
 .container { max-width: 1000px; margin: 0 auto; padding: 1.5rem; }
 .narrow { max-width: 420px; margin: 1rem auto; }
@@ -69,3 +70,19 @@ button.danger { background: var(--danger); }
 @media (max-width: 600px) {
   .container { padding: 1rem; }
 }
+
+.photo { display: block; width: 100%; object-fit: cover; border-radius: 8px; background: #e5e7eb; }
+.photo.card { aspect-ratio: 16 / 10; margin-bottom: 0.6rem; }
+.photo.hero { aspect-ratio: 16 / 7; max-height: 360px; margin: 0.5rem 0; }
+.photo.thumb { width: 110px; height: 80px; flex: none; }
+.photo.placeholder { display: flex; align-items: center; justify-content: center; font-size: 2.6rem; }
+.photo.thumb.placeholder { font-size: 1.8rem; }
+.photo-actions { margin-bottom: 0.5rem; align-items: center; }
+.button {
+  display: inline-block; padding: 0.5rem 0.7rem; border-radius: 8px; cursor: pointer;
+  background: var(--accent); color: #fff;
+}
+.button.secondary { background: #e5e7eb; color: var(--text); }
+.button.disabled { opacity: 0.6; cursor: not-allowed; }
+.fav { display: flex; gap: 1rem; align-items: flex-start; }
+.fav-body { flex: 1; min-width: 0; }

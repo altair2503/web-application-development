@@ -65,8 +65,10 @@ var migrations = []string{
 	  category_id INT REFERENCES categories(id) ON DELETE SET NULL,
 	  description TEXT NOT NULL DEFAULT '',
 	  address     TEXT NOT NULL DEFAULT '',
+	  photo       TEXT NOT NULL DEFAULT '',
 	  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 	)`,
+	`ALTER TABLE places ADD COLUMN IF NOT EXISTS photo TEXT NOT NULL DEFAULT ''`,
 	`CREATE INDEX IF NOT EXISTS places_city_id_idx ON places (city_id)`,
 	`CREATE INDEX IF NOT EXISTS places_category_id_idx ON places (category_id)`,
 

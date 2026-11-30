@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { ErrorBox, Loader, Stars } from '../components.jsx';
+import { ErrorBox, Loader, PlacePhoto, Stars } from '../components.jsx';
 import { useApi } from '../hooks.js';
 
 export default function PlacesList() {
@@ -42,6 +42,7 @@ export default function PlacesList() {
       <ul className="grid">
         {(places.data || []).map((p) => (
           <li key={p.id} className="card">
+            <Link to={`/places/${p.id}`}><PlacePhoto place={p} /></Link>
             <h2><Link to={`/places/${p.id}`}>{p.name}</Link></h2>
             <p className="meta">{p.city}{p.category ? ` · ${p.category}` : ''}</p>
             <p className="rating">

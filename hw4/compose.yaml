@@ -30,6 +30,9 @@ services:
       DB_PORT: ${DB_PORT}
       APP_PORT: "8080"
       JWT_SECRET: ${JWT_SECRET}
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - uploads_data:/data/uploads
     depends_on:
       db:
         condition: service_healthy
@@ -53,3 +56,5 @@ networks:
 volumes:
   pg_data:
     name: city_insights_pg_data
+  uploads_data:
+    name: city_insights_uploads

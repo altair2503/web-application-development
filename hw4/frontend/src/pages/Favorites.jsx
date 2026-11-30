@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
-import { ErrorBox, Loader } from '../components.jsx';
+import { ErrorBox, Loader, PlacePhoto } from '../components.jsx';
 import { useApi } from '../hooks.js';
 
 // The signed-in user's saved places: list, edit the personal note, remove.
@@ -56,7 +56,9 @@ export default function Favorites() {
       )}
       <ul className="list">
         {(favorites.data || []).map((f) => (
-          <li key={f.id} className="card">
+          <li key={f.id} className="card fav">
+            <PlacePhoto place={f} size="thumb" />
+            <div className="fav-body">
             <h2><Link to={`/places/${f.id}`}>{f.name}</Link></h2>
             <p className="meta">{f.city}{f.category ? ` · ${f.category}` : ''}</p>
             {editingId === f.id ? (
@@ -76,6 +78,7 @@ export default function Favorites() {
                 </div>
               </>
             )}
+            </div>
           </li>
         ))}
       </ul>

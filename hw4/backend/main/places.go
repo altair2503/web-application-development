@@ -19,6 +19,7 @@ type Place struct {
 	Category     *string   `json:"category"`
 	AvgRating    float64   `json:"avg_rating"`
 	ReviewsCount int       `json:"reviews_count"`
+	PhotoURL     string    `json:"photo_url"` // "" when the place has no photo
 	CreatedAt    time.Time `json:"created_at"`
 }
 
@@ -74,7 +75,7 @@ func (f placeFields) validate() fieldErrors {
 const placeSelect = `
 SELECT p.id, p.name, p.description, p.address,
        p.city_id, c.name, p.category_id, k.name,
-       COALESCE(r.avg_rating, 0)::float8, r.cnt, p.created_at
+       COALESCE(r.avg_rating, 0)::float8, r.cnt, p.created_at, p.photo
 FROM places p
 JOIN cities c ON c.id = p.city_id
 LEFT JOIN categories k ON k.id = p.category_id
@@ -84,8 +85,12 @@ LEFT JOIN LATERAL (
 
 func scanPlace(row scanner) (Place, error) {
 	var p Place
+	var photo string
 	err := row.Scan(&p.ID, &p.Name, &p.Description, &p.Address, &p.CityID, &p.City,
-		&p.CategoryID, &p.Category, &p.AvgRating, &p.ReviewsCount, &p.CreatedAt)
+		&p.CategoryID, &p.Category, &p.AvgRating, &p.ReviewsCount, &p.CreatedAt, &photo)
+	if photo != "" {
+		p.PhotoURL = photoURLPrefix + photo
+	}
 	return p, err
 }
 
@@ -278,9 +283,15 @@ func (a *app) deletePlaceHandler(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	place, err := a.getPlace(r.Context(), id)
+	if err != nil {
+		fail(w, err)
+		return
+	}
 	if err := a.deletePlace(r.Context(), id); err != nil {
 		fail(w, err)
 		return
 	}
+	a.removePhotoFile(place.PhotoURL)
 	w.WriteHeader(http.StatusNoContent)
 }

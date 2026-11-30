@@ -16,6 +16,7 @@ import (
 type app struct {
 	db        *pgxpool.Pool
 	jwtSecret []byte
+	uploadDir string // where place photos are stored
 }
 
 func main() {
@@ -27,6 +28,14 @@ func main() {
 	secret := os.Getenv("JWT_SECRET")
 	if len(secret) < minSecretSize {
 		log.Fatalf("JWT_SECRET must be set and at least %d characters long", minSecretSize)
+	}
+
+	uploadDir := os.Getenv("UPLOAD_DIR")
+	if uploadDir == "" {
+		uploadDir = "./uploads"
+	}
+	if err := os.MkdirAll(uploadDir, 0o755); err != nil {
+		log.Fatalf("upload dir: %v", err)
 	}
 
 	pool, err := connectDB(context.Background(), databaseURL)
@@ -41,7 +50,7 @@ func main() {
 	}
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           middleware((&app{db: pool, jwtSecret: []byte(secret)}).routes()),
+		Handler:           middleware((&app{db: pool, jwtSecret: []byte(secret), uploadDir: uploadDir}).routes()),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -95,6 +104,8 @@ func (a *app) routes() http.Handler {
 	rt.handle("PUT", "/api/places/{id}", a.requireAuth(a.updatePlaceHandler(false)))
 	rt.handle("PATCH", "/api/places/{id}", a.requireAuth(a.updatePlaceHandler(true)))
 	rt.handle("DELETE", "/api/places/{id}", a.requireAuth(a.deletePlaceHandler))
+	rt.handle("PUT", "/api/places/{id}/photo", a.requireAuth(a.setPlacePhoto))
+	rt.handle("DELETE", "/api/places/{id}/photo", a.requireAuth(a.deletePlacePhoto))
 	rt.handle("GET", "/api/places/{id}/reviews", a.listPlaceReviews)
 	rt.handle("POST", "/api/places/{id}/reviews", a.requireAuth(a.createPlaceReview))
 
@@ -102,6 +113,9 @@ func (a *app) routes() http.Handler {
 	rt.handle("PUT", "/api/reviews/{id}", a.requireAuth(a.updateReviewHandler(false)))
 	rt.handle("PATCH", "/api/reviews/{id}", a.requireAuth(a.updateReviewHandler(true)))
 	rt.handle("DELETE", "/api/reviews/{id}", a.requireAuth(a.deleteReviewHandler))
+
+	// uploaded place photos (public, immutable file names)
+	rt.mux.HandleFunc("GET /uploads/{name}", a.servePhoto)
 
 	return rt.build()
 }

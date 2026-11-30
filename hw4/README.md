@@ -17,9 +17,10 @@ Places worth visiting in a city. **Go** REST API (standard library `net/http`, P
 | public GET + protected writes | all `GET` on data are public; `POST/PUT/PATCH/DELETE` need a JWT |
 | signup / login / JWT | `POST /api/auth/signup`, `POST /api/auth/login`, HS256 token, 24 h |
 | protected routes in the frontend | `/profile` (username, bio, favourite city, password change) and `/favorites` (saved places with notes) |
+| logo and place photos | SVG logo (header + favicon); signed-in users upload JPEG/PNG/WebP photos (≤ 5 MB) on the place page, places without a photo get a coloured category placeholder |
 | loading / errors / JWT handling | loading states, error boxes with per-field details, token expiry handled, automatic sign-out on 401 |
 | Relational DB + data-access layer | PostgreSQL 16; SQL through the `pgx` driver (parameterised queries, connection pool) |
-| ≥ 10 endpoints | 39 endpoints + `/health` |
+| ≥ 10 endpoints | 42 endpoints + `/health` |
 | GET / POST / PUT / PATCH / DELETE | all five, on every resource (`/api/me` and favourites included) |
 | Endpoints on related data | `GET /api/cities/{id}/places`, `GET /api/categories/{id}/places`, `GET` + `POST /api/places/{id}/reviews` |
 | Validation + proper status/error responses | 400 / 401 / 404 / 405 / 409 / 422, uniform `{"error": ...}` body with per-field `details` |
@@ -64,11 +65,12 @@ docker compose up --build
 
 Demo accounts (seeded on first start): `aigerim`, `daniyar`, `madina`, `timur`, `sergey`, `dana`, `arman`, `alina`, `nurlan`, `zhanna`, password **`Password123`**.
 
-Seed data is written only into an empty database. If you started the project before, run `docker compose down -v` once to get the full seed data.
+Places have no photos in the seed data (a coloured placeholder is shown); open a place while logged in and press “Upload photo”. Seed data is written only into an empty database. If you started the project before, run `docker compose down -v` once to get the full seed data.
 
 ## Docker pieces
 - **Dockerfile** (`backend/`): multi-stage — `golang:1.23-alpine` builds a static binary, `alpine` runs it (small image).
 - **Dockerfile** (`frontend/`): multi-stage — `node:22-alpine` builds the Vite bundle, `nginx:1.27-alpine` serves it and proxies `/api` to the API service (same origin, no CORS needed).
+- **Volume** `city_insights_uploads`: uploaded place photos (`UPLOAD_DIR=/data/uploads` in the API container) survive restarts.
 - **Network** `city-insights-net`: services reach each other by name (`DB_HOST=db`); Postgres port 5432 is not published to the host.
 - **Volume** `city_insights_pg_data`: DB files survive `docker compose down`; `docker compose down -v` wipes them (fresh schema + seed on next start).
 - **Env vars** from `.env` (`POSTGRES_*`, `DB_HOST`, `DB_PORT`, `APP_PORT`, `JWT_SECRET`, `FRONTEND_PORT`); `.env` is gitignored, `.env.example` is committed.
@@ -83,12 +85,14 @@ backend/main/
   auth.go         JWT (HS256), bcrypt, requireAuth middleware, signup / login
   users.go        User + profile (one-to-one): /api/me, password change, demo-user seed
   favorites.go    Favorite (many-to-many users ↔ places): /api/me/favorites
+  photos.go       place photo upload (multipart), delete, and serving /uploads/{name}
   cities.go, categories.go, places.go, reviews.go   entities: model, validation, SQL, handlers
   *_test.go       unit tests (no database needed)
 frontend/
   src/api.js        fetch wrapper: Bearer token, JSON errors, 401 → sign out
   src/auth.jsx      auth context: login/signup/logout, token expiry, current user
-  src/components.jsx  Loader, ErrorBox, Stars, RequireAuth (protected routes)
+  src/components.jsx  Logo, PlacePhoto, Loader, ErrorBox, Stars, RequireAuth (protected routes)
+  public/logo.svg   logo / favicon
   src/pages/        PlacesList, PlaceDetail, Login, Signup, Favorites, Profile
   nginx.conf        serves the build, proxies /api to the api service
 postman/          collection (with an Auth folder that stores the token) + local environment
