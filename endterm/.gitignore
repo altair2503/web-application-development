@@ -1,0 +1,13 @@
+# secrets
+.env
+
+# build output and dependencies
+node_modules/
+frontend/dist/
+backend/api
+*.exe
+
+# editors and OS
+.idea/
+.vscode/
+.DS_Store
