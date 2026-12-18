@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -183,7 +182,7 @@ func (a *app) listPlaceReviews(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
-	if err := a.exists(r.Context(), "places", id); err != nil {
+	if err := a.exists(r.Context(), "places", "place", id); err != nil {
 		fail(w, err)
 		return
 	}
@@ -207,10 +206,7 @@ func (a *app) createPlaceReview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v, err := a.insertReview(r.Context(), id, currentUserID(r), f)
-	if err == nil {
-		w.Header().Set("Location", "/api/reviews/"+strconv.Itoa(v.ID))
-	}
-	respond(w, http.StatusCreated, v, err)
+	respondCreated(w, "/api/reviews", v.ID, v, err)
 }
 
 // GET /api/reviews/{id}
@@ -252,21 +248,4 @@ func (a *app) updateReviewHandler(partial bool) http.HandlerFunc {
 		v, err := a.updateReview(r.Context(), id, f)
 		respond(w, http.StatusOK, v, err)
 	}
-}
-
-// DELETE /api/reviews/{id} — author only.
-func (a *app) deleteReviewHandler(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r)
-	if !ok {
-		return
-	}
-	if _, err := a.loadOwnReview(r, id); err != nil {
-		fail(w, err)
-		return
-	}
-	if err := a.deleteReview(r.Context(), id); err != nil {
-		fail(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
 }

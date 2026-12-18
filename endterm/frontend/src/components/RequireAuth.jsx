@@ -8,8 +8,7 @@ export default function RequireAuth({ children }) {
   const location = useLocation();
 
   if (!token) {
-    const next = encodeURIComponent(location.pathname + location.search);
-    return <Navigate to={`/login?next=${next}`} replace />;
+    return <Navigate to={withNext('/login', location.pathname + location.search)} replace />;
   }
   if (!user) {
     return loadingUser ? <Loader /> : <ErrorBox message={profileError || 'Could not load your account.'} />;
@@ -20,4 +19,9 @@ export default function RequireAuth({ children }) {
 // Only same-site paths are allowed as a redirect target.
 export function safeNext(raw) {
   return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/';
+}
+
+// "/login" + "/places/1" -> "/login?next=%2Fplaces%2F1"; without a target the path is returned as is.
+export function withNext(path, next) {
+  return next ? `${path}?next=${encodeURIComponent(next)}` : path;
 }

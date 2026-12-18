@@ -6,8 +6,8 @@ import { useAsync } from '../hooks/useAsync.js';
 import { ErrorBox, Loader } from '../components/ui.jsx';
 
 function PlaceForm({ place, onSaved }) {
-  const cities = useAsync(() => citiesService.list({ sort: 'name', limit: 100 }), []);
-  const categories = useAsync(() => categoriesService.list({ sort: 'name', limit: 100 }), []);
+  const cities = useAsync(() => citiesService.listAll({ sort: 'name' }), []);
+  const categories = useAsync(() => categoriesService.listAll({ sort: 'name' }), []);
   const [form, setForm] = useState({
     name: place?.name || '',
     city_id: place?.city_id ? String(place.city_id) : '',
@@ -49,7 +49,7 @@ function PlaceForm({ place, onSaved }) {
         City
         <select required value={form.city_id} onChange={set('city_id')}>
           <option value="">— choose a city —</option>
-          {((cities.data && cities.data.data) || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {(cities.data || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
         <small>Not in the list? <Link to="/cities">Add a city</Link> first.</small>
       </label>
@@ -57,7 +57,7 @@ function PlaceForm({ place, onSaved }) {
         Category
         <select value={form.category_id} onChange={set('category_id')}>
           <option value="">— none —</option>
-          {((categories.data && categories.data.data) || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {(categories.data || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </label>
       <label>

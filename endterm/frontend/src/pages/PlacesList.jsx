@@ -7,9 +7,9 @@ import { useDebouncedSearch } from '../hooks/useDebouncedSearch.js';
 import { useUrlParams } from '../hooks/useUrlParams.js';
 import PlaceCard from '../components/PlaceCard.jsx';
 import { ErrorBox, Loader, Pagination } from '../components/ui.jsx';
+import { PLACE_SORTS } from '../constants.js';
 
 const DEFAULTS = { q: '', city: '', category: '', min_rating: '', sort: 'rating', page: '1' };
-const SORTS = [['rating', 'Top rated'], ['reviews', 'Most reviewed'], ['name', 'Name A–Z'], ['newest', 'Newest']];
 const PAGE_SIZE = 9;
 
 // Public catalogue of places (search, filters, sorting, pagination — all kept in the URL).
@@ -19,20 +19,21 @@ export default function PlacesList({ mine = false }) {
   const { params, page, update } = useUrlParams(DEFAULTS);
   const [qText, setQText] = useDebouncedSearch(params.q, (q) => update({ q }));
 
-  const cities = useAsync(() => citiesService.list({ sort: 'name', limit: 100 }), []);
-  const categories = useAsync(() => categoriesService.list({ sort: 'name', limit: 100 }), []);
+  const cities = useAsync(() => citiesService.listAll({ sort: 'name' }), []);
+  const categories = useAsync(() => categoriesService.listAll({ sort: 'name' }), []);
 
   const query = { ...params, page, limit: PAGE_SIZE };
   const places = useAsync(
     () => (mine ? placesService.mine(query) : placesService.list(query)),
     [mine, JSON.stringify(query)],
   );
-  // Favourites decide the Save / Saved button; only signed-in users have them.
-  const favorites = useAsync(() => favoritesService.list({ limit: 100 }), [token], Boolean(token) && !mine);
+  // Favourites decide the Save / Saved button; only signed-in users have them. All pages are loaded,
+  // so the button is right for every place, not just the first 100 favourites.
+  const favorites = useAsync(() => favoritesService.listAll(), [token], Boolean(token) && !mine);
 
   const [pendingId, setPendingId] = useState(null);
   const [actionError, setActionError] = useState(null);
-  const savedIds = new Set(((favorites.data && favorites.data.data) || []).map((f) => f.id));
+  const savedIds = new Set((favorites.data || []).map((f) => f.id));
 
   async function toggleSaved(placeId) {
     setActionError(null);
@@ -97,11 +98,11 @@ export default function PlacesList({ mine = false }) {
           value={qText} onChange={(e) => setQText(e.target.value)} />
         <select aria-label="City" value={params.city} onChange={(e) => update({ city: e.target.value })}>
           <option value="">All cities</option>
-          {((cities.data && cities.data.data) || []).map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+          {(cities.data || []).map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
         </select>
         <select aria-label="Category" value={params.category} onChange={(e) => update({ category: e.target.value })}>
           <option value="">All categories</option>
-          {((categories.data && categories.data.data) || []).map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+          {(categories.data || []).map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
         </select>
         <select aria-label="Minimum rating" value={params.min_rating} onChange={(e) => update({ min_rating: e.target.value })}>
           <option value="">Any rating</option>
@@ -110,7 +111,7 @@ export default function PlacesList({ mine = false }) {
           <option value="4.5">4.5★ and up</option>
         </select>
         <select aria-label="Sort by" value={params.sort} onChange={(e) => update({ sort: e.target.value })}>
-          {SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          {PLACE_SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         {filtered && (
           <button type="button" className="secondary" onClick={() => update({ q: '', city: '', category: '', min_rating: '' })}>Clear</button>
@@ -122,7 +123,9 @@ export default function PlacesList({ mine = false }) {
       {places.error && <ErrorBox message={places.error} onRetry={places.reload} />}
       {places.data && list.length === 0 && (
         <p className="status">
-          {filtered ? 'No places match these filters.' : mine ? <>You have not added any places yet. <Link to="/places/new">Add the first one</Link>.</> : 'No places yet.'}
+          {page > 1 ? (
+            <>This page has no places. <button type="button" className="secondary small" onClick={() => update({ page: '1' })}>Back to first page</button></>
+          ) : filtered ? 'No places match these filters.' : mine ? <>You have not added any places yet. <Link to="/places/new">Add the first one</Link>.</> : 'No places yet.'}
         </p>
       )}
       <ul className={`grid${places.loading ? ' busy' : ''}`}>

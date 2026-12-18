@@ -3,8 +3,16 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { favoritesService, placesService } from '../services';
 import { useAsync } from '../hooks/useAsync.js';
-import { ErrorBox, Loader, PlacePhoto, Stars } from '../components/ui.jsx';
+import { ErrorBox, Loader, NotFound, PlacePhoto, Stars } from '../components/ui.jsx';
 import ReviewsSection from '../components/ReviewsSection.jsx';
+import { MAX_PHOTO_BYTES, PHOTO_TYPES } from '../constants.js';
+
+// Why a file cannot be uploaded as a photo, or '' when it can. The API checks the same rules.
+function photoProblem(file) {
+  if (!PHOTO_TYPES.includes(file.type)) return 'Choose a JPEG, PNG or WebP image.';
+  if (file.size > MAX_PHOTO_BYTES) return 'The photo must be at most 5 MB.';
+  return '';
+}
 
 export default function PlaceDetail() {
   const { id } = useParams();
@@ -37,12 +45,9 @@ export default function PlaceDetail() {
     const file = e.target.files[0];
     e.target.value = ''; // allow choosing the same file again
     if (!file) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setActionError({ message: 'Choose a JPEG, PNG or WebP image.' });
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setActionError({ message: 'The photo must be at most 5 MB.' });
+    const problem = photoProblem(file);
+    if (problem) {
+      setActionError({ message: problem });
       return;
     }
     run(async () => place.setData(await placesService.uploadPhoto(id, file)));
@@ -67,6 +72,7 @@ export default function PlaceDetail() {
   };
 
   if (place.loading && !place.data) return <Loader text="Loading place…" />;
+  if (place.status === 404) return <NotFound title="Place not found" />;
   if (place.error) return <ErrorBox message={place.error} onRetry={place.reload} />;
   const p = place.data;
   const isOwner = Boolean(user) && p.owner_id === user.id;
@@ -80,7 +86,7 @@ export default function PlaceDetail() {
         <div className="row photo-actions">
           <label className={`button secondary small${busy ? ' disabled' : ''}`}>
             {p.photo_url ? 'Replace photo' : 'Upload photo'}
-            <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy} onChange={onPhotoChange} />
+            <input type="file" accept={PHOTO_TYPES.join(',')} hidden disabled={busy} onChange={onPhotoChange} />
           </label>
           {p.photo_url && <button type="button" className="danger small" disabled={busy} onClick={removePhoto}>Remove photo</button>}
         </div>
@@ -104,8 +110,8 @@ export default function PlaceDetail() {
         </div>
       </div>
       <p className="meta">
-        <Link to={`/?city=${encodeURIComponent(p.city)}`}>{p.city}</Link>
-        {p.category && <> · <Link to={`/?category=${encodeURIComponent(p.category)}`}>{p.category}</Link></>}
+        <Link to={`/cities/${p.city_id}`}>{p.city}</Link>
+        {p.category && <> · <Link to={`/categories/${p.category_id}`}>{p.category}</Link></>}
         {p.address && ` · ${p.address}`}
       </p>
       <p className="rating"><Stars value={p.avg_rating} /> {p.avg_rating ? p.avg_rating.toFixed(1) : 'no ratings'} <span className="muted">({p.reviews_count} reviews)</span></p>

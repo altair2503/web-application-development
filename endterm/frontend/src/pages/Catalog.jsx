@@ -1,79 +1,17 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { categoriesService, citiesService } from '../services';
 import { useAsync } from '../hooks/useAsync.js';
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch.js';
 import { useUrlParams } from '../hooks/useUrlParams.js';
+import CatalogForm from '../components/CatalogForm.jsx';
 import { ErrorBox, Loader, Pagination } from '../components/ui.jsx';
+import { KINDS } from './catalogKinds.js';
 
-// Cities and categories are managed by the same page; `kind` selects the resource.
-const KINDS = {
-  cities: {
-    title: 'Cities',
-    noun: 'city',
-    service: citiesService,
-    placesParam: 'city',
-    fields: [
-      { key: 'name', label: 'Name', required: true, max: 100 },
-      { key: 'country', label: 'Country', max: 100 },
-      { key: 'description', label: 'Description', max: 1000, multiline: true },
-    ],
-  },
-  categories: {
-    title: 'Categories',
-    noun: 'category',
-    service: categoriesService,
-    placesParam: 'category',
-    fields: [
-      { key: 'name', label: 'Name', required: true, max: 50 },
-      { key: 'description', label: 'Description', max: 500, multiline: true },
-    ],
-  },
-};
 const DEFAULTS = { q: '', sort: 'name', page: '1' };
 const PAGE_SIZE = 8;
 
-function CatalogForm({ kind, item, onSubmit, onCancel }) {
-  const [form, setForm] = useState(() =>
-    Object.fromEntries(kind.fields.map((f) => [f.key, item ? item[f.key] || '' : ''])));
-  const [error, setError] = useState(null);
-  const [busy, setBusy] = useState(false);
-
-  async function submit(e) {
-    e.preventDefault();
-    setError(null);
-    setBusy(true);
-    try {
-      await onSubmit(Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v.trim()])));
-    } catch (err) {
-      setError(err);
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form onSubmit={submit} className="form">
-      {kind.fields.map((f) => (
-        <label key={f.key}>
-          {f.label}
-          {f.multiline ? (
-            <textarea maxLength={f.max} value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />
-          ) : (
-            <input required={f.required} maxLength={f.max} value={form[f.key]}
-              onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />
-          )}
-        </label>
-      ))}
-      {error && <ErrorBox message={error.message} details={error.details} />}
-      <div className="row">
-        <button type="submit" disabled={busy}>{busy ? 'Saving…' : item ? 'Save changes' : `Add ${kind.noun}`}</button>
-        <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
-      </div>
-    </form>
-  );
-}
-
+// Cities and categories are managed by the same page; `kind` selects the resource.
 export default function Catalog({ kind: kindName }) {
   const kind = KINDS[kindName];
   const { user } = useAuth();
@@ -148,7 +86,10 @@ export default function Catalog({ kind: kindName }) {
                 <CatalogForm kind={kind} item={item} onSubmit={(data) => save(item.id, data)} onCancel={() => setEditingId(null)} />
               ) : (
                 <>
-                  <h2>{item.name}{item.country ? <span className="muted"> · {item.country}</span> : null}</h2>
+                  <h2>
+                    <Link to={`${kind.path}/${item.id}`}>{item.name}</Link>
+                    {item.country ? <span className="muted"> · {item.country}</span> : null}
+                  </h2>
                   {item.description && <p>{item.description}</p>}
                   <p className="meta">
                     <Link to={`/?${kind.placesParam}=${encodeURIComponent(item.name)}`}>

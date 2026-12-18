@@ -283,10 +283,7 @@ func (a *app) createPlace(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, err := a.insertPlace(r.Context(), currentUserID(r), f)
-	if err == nil {
-		w.Header().Set("Location", "/api/places/"+strconv.Itoa(p.ID))
-	}
-	respond(w, http.StatusCreated, p, err)
+	respondCreated(w, "/api/places", p.ID, p, err)
 }
 
 // updatePlaceHandler serves PUT (full replace) and PATCH (partial update) on /api/places/{id}.

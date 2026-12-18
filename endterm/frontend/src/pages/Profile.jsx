@@ -6,7 +6,7 @@ import { useAsync } from '../hooks/useAsync.js';
 import { ErrorBox } from '../components/ui.jsx';
 
 function ProfileForm({ user, onSaved }) {
-  const cities = useAsync(() => citiesService.list({ sort: 'name', limit: 100 }), []);
+  const cities = useAsync(() => citiesService.listAll({ sort: 'name' }), []);
   const [form, setForm] = useState({
     username: user.username,
     bio: user.bio,
@@ -51,7 +51,7 @@ function ProfileForm({ user, onSaved }) {
         Favourite city
         <select value={form.favorite_city_id} onChange={(e) => setForm({ ...form, favorite_city_id: e.target.value })}>
           <option value="">— none —</option>
-          {((cities.data && cities.data.data) || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {(cities.data || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </label>
       {cities.error && <ErrorBox message={cities.error} onRetry={cities.reload} />}

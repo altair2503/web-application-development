@@ -166,6 +166,24 @@ WITH new_cities AS (
 )
 SELECT COUNT(*) FROM new_places`
 
+// defaultPhotos maps a file from backend/images (shipped in the image as seed-photos/) to the curated
+// seed place it shows. Applied on every start by applyDefaultPhotos; never overwrites an existing photo.
+var defaultPhotos = map[string]string{
+	"aisha.jpeg":    "Aisha Bibi Mausoleum",
+	"baiterek.jpeg": "Baiterek Tower",
+	"bal.jpeg":      "Big Almaty Lake",
+	"bazar.jpeg":    "Green Bazaar",
+	"charyn.jpeg":   "Charyn Canyon",
+	"dostyk.jpg":    "Dostyk Plaza",
+	"koktobe.jpeg":  "Kok Tobe",
+	"medeu.jpeg":    "Medeu Ice Rink",
+	"mosque.jpeg":   "Hazret Sultan Mosque",
+	"museum.webp":   "Museum of the First President",
+	"panfilov.jpeg": "Panfilov Park",
+	"shatyr.jpeg":   "Khan Shatyr",
+	"zenkov.jpg":    "Zenkov Cathedral",
+}
+
 func connectDB(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	const maxAttempts = 30
 	const delay = 2 * time.Second
@@ -216,22 +234,10 @@ func noRows(err error, what string) error {
 	return err
 }
 
-func (a *app) exists(ctx context.Context, table string, id int) error {
+// exists returns 404 (naming `what`, e.g. "city") unless the row exists. `table` is always a
+// literal from our own code, never user input.
+func (a *app) exists(ctx context.Context, table, what string, id int) error {
 	var found int
 	err := a.db.QueryRow(ctx, `SELECT id FROM `+table+` WHERE id = $1`, id).Scan(&found)
-	return noRows(err, singular(table))
-}
-
-func singular(table string) string {
-	switch table {
-	case "cities":
-		return "city"
-	case "categories":
-		return "category"
-	case "places":
-		return "place"
-	case "reviews":
-		return "review"
-	}
-	return table
+	return noRows(err, what)
 }

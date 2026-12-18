@@ -44,13 +44,18 @@ func main() {
 	}
 	defer pool.Close()
 
+	a := &app{db: pool, jwtSecret: []byte(secret), uploadDir: uploadDir}
+	if err := a.applyDefaultPhotos(context.Background(), seedPhotoDir); err != nil {
+		log.Fatalf("default photos: %v", err)
+	}
+
 	port := os.Getenv("APP_PORT")
 	if port == "" {
 		port = "8080"
 	}
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           middleware((&app{db: pool, jwtSecret: []byte(secret), uploadDir: uploadDir}).routes()),
+		Handler:           middleware(a.routes()),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -87,7 +92,7 @@ func (a *app) routes() http.Handler {
 	rt.handle("GET", "/api/cities/{id}", a.getCityHandler)
 	rt.handle("PUT", "/api/cities/{id}", a.requireAuth(a.updateCityHandler(false)))
 	rt.handle("PATCH", "/api/cities/{id}", a.requireAuth(a.updateCityHandler(true)))
-	rt.handle("DELETE", "/api/cities/{id}", a.requireAuth(a.deleteCityHandler))
+	rt.handle("DELETE", "/api/cities/{id}", a.requireAuth(ownedDelete(a.loadOwnedCity, a.deleteCity)))
 	rt.handle("GET", "/api/cities/{id}/places", a.listCityPlaces)
 
 	// categories (1) ─> places (N)
@@ -96,7 +101,7 @@ func (a *app) routes() http.Handler {
 	rt.handle("GET", "/api/categories/{id}", a.getCategoryHandler)
 	rt.handle("PUT", "/api/categories/{id}", a.requireAuth(a.updateCategoryHandler(false)))
 	rt.handle("PATCH", "/api/categories/{id}", a.requireAuth(a.updateCategoryHandler(true)))
-	rt.handle("DELETE", "/api/categories/{id}", a.requireAuth(a.deleteCategoryHandler))
+	rt.handle("DELETE", "/api/categories/{id}", a.requireAuth(ownedDelete(a.loadOwnedCategory, a.deleteCategory)))
 	rt.handle("GET", "/api/categories/{id}/places", a.listCategoryPlaces)
 
 	// places (1) ─> reviews (N)
@@ -114,7 +119,7 @@ func (a *app) routes() http.Handler {
 	rt.handle("GET", "/api/reviews/{id}", a.getReviewHandler)
 	rt.handle("PUT", "/api/reviews/{id}", a.requireAuth(a.updateReviewHandler(false)))
 	rt.handle("PATCH", "/api/reviews/{id}", a.requireAuth(a.updateReviewHandler(true)))
-	rt.handle("DELETE", "/api/reviews/{id}", a.requireAuth(a.deleteReviewHandler))
+	rt.handle("DELETE", "/api/reviews/{id}", a.requireAuth(ownedDelete(a.loadOwnReview, a.deleteReview)))
 
 	// uploaded place photos (public, immutable file names)
 	rt.mux.HandleFunc("GET /uploads/{name}", a.servePhoto)

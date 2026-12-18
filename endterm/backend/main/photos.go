@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
@@ -17,6 +19,8 @@ import (
 const (
 	maxPhotoSize   = 5 << 20 // 5 MB
 	photoURLPrefix = "/uploads/"
+	// seedPhotoDir holds the bundled default photos; relative to the working dir (/home/app in the image).
+	seedPhotoDir = "seed-photos"
 )
 
 var (
@@ -143,6 +147,37 @@ func (a *app) saveFile(name string, src io.Reader) error {
 		return err
 	}
 	return dst.Close()
+}
+
+// applyDefaultPhotos copies the bundled default photos into the uploads folder and points the matching
+// curated places at them. It only fills empty photos of seed places (owner_id IS NULL) and never overwrites
+// existing files, so it is safe to run on every start.
+func (a *app) applyDefaultPhotos(ctx context.Context, srcDir string) error {
+	for file, place := range defaultPhotos {
+		if err := a.copyDefaultPhoto(filepath.Join(srcDir, file), file); err != nil {
+			log.Printf("default photo %s skipped: %v", file, err)
+			continue
+		}
+		if _, err := a.db.Exec(ctx,
+			`UPDATE places SET photo = $1 WHERE name = $2 AND photo = '' AND owner_id IS NULL`,
+			file, place); err != nil {
+			return fmt.Errorf("default photo %s: %w", file, err)
+		}
+	}
+	return nil
+}
+
+// copyDefaultPhoto copies src into the uploads folder as name, unless a file with that name already exists.
+func (a *app) copyDefaultPhoto(src, name string) error {
+	f, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	if err := a.saveFile(name, f); err != nil && !errors.Is(err, fs.ErrExist) {
+		return err
+	}
+	return nil
 }
 
 // removePhotoFile deletes the file behind a photo URL; failures are only logged.

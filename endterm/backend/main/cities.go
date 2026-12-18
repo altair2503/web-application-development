@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -193,10 +192,7 @@ func (a *app) createCity(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c, err := a.insertCity(r.Context(), currentUserID(r), f)
-	if err == nil {
-		w.Header().Set("Location", "/api/cities/"+strconv.Itoa(c.ID))
-	}
-	respond(w, http.StatusCreated, c, err)
+	respondCreated(w, "/api/cities", c.ID, c, err)
 }
 
 // updateCityHandler serves PUT (full replace) and PATCH (partial update) on /api/cities/{id}. Owner only.
@@ -238,23 +234,6 @@ func (a *app) loadOwnedCity(r *http.Request, id int) (City, error) {
 	return c, requireOwner(c.OwnerID, currentUserID(r), "city")
 }
 
-// DELETE /api/cities/{id} — owner only.
-func (a *app) deleteCityHandler(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r)
-	if !ok {
-		return
-	}
-	if _, err := a.loadOwnedCity(r, id); err != nil {
-		fail(w, err)
-		return
-	}
-	if err := a.deleteCity(r.Context(), id); err != nil {
-		fail(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
-}
-
 // GET /api/cities/{id}/places — places located in the city (same filters as /api/places).
 func (a *app) listCityPlaces(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
@@ -266,7 +245,7 @@ func (a *app) listCityPlaces(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
-	if err := a.exists(r.Context(), "cities", id); err != nil {
+	if err := a.exists(r.Context(), "cities", "city", id); err != nil {
 		fail(w, err)
 		return
 	}

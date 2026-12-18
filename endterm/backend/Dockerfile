@@ -15,6 +15,8 @@ FROM alpine:3.20
 RUN adduser -D -u 10001 app && mkdir -p /data/uploads && chown app /data/uploads
 WORKDIR /home/app
 COPY --from=builder /api ./api
+# Default place photos, copied into the uploads folder on start (see applyDefaultPhotos).
+COPY images ./seed-photos
 USER app
 
 EXPOSE 8080

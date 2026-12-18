@@ -1,4 +1,15 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+
+// A missing page or item (404): says so and links back. Nothing to retry, so no "Try again".
+export function NotFound({ title, to = '/', linkText = 'Back to places' }) {
+  return (
+    <section>
+      <h1>{title}</h1>
+      <Link to={to}>{linkText}</Link>
+    </section>
+  );
+}
 
 export function Loader({ text = 'Loading…' }) {
   return <p className="status" role="status">{text}</p>;

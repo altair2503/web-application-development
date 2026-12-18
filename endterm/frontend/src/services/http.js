@@ -31,6 +31,23 @@ export function buildQuery(params = {}) {
   return text ? `?${text}` : '';
 }
 
+const MAX_PAGE_SIZE = 100; // the largest `limit` the API accepts
+
+// Collects every page of a list call into one array (for places such as <select> options or
+// the favourites lookup). `list` is a service's list function taking { ...params, page, limit }.
+export async function listAll(list, params = {}) {
+  const items = [];
+  let page = 1;
+  let pages = 1;
+  do {
+    const res = await list({ ...params, page, limit: MAX_PAGE_SIZE });
+    items.push(...res.data);
+    pages = res.meta.pages;
+    page += 1;
+  } while (page <= pages);
+  return items;
+}
+
 export async function request(path, { method = 'GET', body, auth = true } = {}) {
   const headers = { Accept: 'application/json' };
   const isForm = body instanceof FormData; // the browser sets the multipart Content-Type itself

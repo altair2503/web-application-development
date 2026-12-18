@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -56,6 +57,16 @@ func respond(w http.ResponseWriter, status int, v any, err error) {
 		return
 	}
 	writeJSON(w, status, v)
+}
+
+// respondCreated answers 201 with a Location header for the new resource, or the error that stopped it.
+func respondCreated(w http.ResponseWriter, collection string, id int, v any, err error) {
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	w.Header().Set("Location", collection+"/"+strconv.Itoa(id))
+	writeJSON(w, http.StatusCreated, v)
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -256,6 +267,26 @@ func requireOwner(ownerID *int, uid int, what string) error {
 		return forbidden("only the owner can change this " + what)
 	}
 	return nil
+}
+
+// ownedDelete serves DELETE /api/<resource>/{id}: 404 or 403 unless the signed-in user owns the
+// record (load does that check), then 204 after remove.
+func ownedDelete[T any](load func(*http.Request, int) (T, error), remove func(context.Context, int) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, ok := pathID(w, r)
+		if !ok {
+			return
+		}
+		if _, err := load(r, id); err != nil {
+			fail(w, err)
+			return
+		}
+		if err := remove(r.Context(), id); err != nil {
+			fail(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
 }
 
 type fieldErrors map[string]string

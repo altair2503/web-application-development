@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"net/http"
-	"strconv"
 	"time"
 )
 
@@ -162,10 +161,7 @@ func (a *app) createCategory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	k, err := a.insertCategory(r.Context(), currentUserID(r), f)
-	if err == nil {
-		w.Header().Set("Location", "/api/categories/"+strconv.Itoa(k.ID))
-	}
-	respond(w, http.StatusCreated, k, err)
+	respondCreated(w, "/api/categories", k.ID, k, err)
 }
 
 // updateCategoryHandler serves PUT (full replace) and PATCH (partial update) on /api/categories/{id}. Owner only.
@@ -207,23 +203,6 @@ func (a *app) loadOwnedCategory(r *http.Request, id int) (Category, error) {
 	return k, requireOwner(k.OwnerID, currentUserID(r), "category")
 }
 
-// DELETE /api/categories/{id} — owner only.
-func (a *app) deleteCategoryHandler(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r)
-	if !ok {
-		return
-	}
-	if _, err := a.loadOwnedCategory(r, id); err != nil {
-		fail(w, err)
-		return
-	}
-	if err := a.deleteCategory(r.Context(), id); err != nil {
-		fail(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
-}
-
 // GET /api/categories/{id}/places — places in the category (same filters as /api/places).
 func (a *app) listCategoryPlaces(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
@@ -235,7 +214,7 @@ func (a *app) listCategoryPlaces(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
-	if err := a.exists(r.Context(), "categories", id); err != nil {
+	if err := a.exists(r.Context(), "categories", "category", id); err != nil {
 		fail(w, err)
 		return
 	}

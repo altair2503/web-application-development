@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"time"
 )
@@ -139,12 +138,7 @@ func (a *app) createFavorite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f, err := a.getFavorite(ctx, uid, placeID)
-	if err != nil {
-		fail(w, err)
-		return
-	}
-	w.Header().Set("Location", fmt.Sprintf("/api/me/favorites/%d", placeID))
-	writeJSON(w, http.StatusCreated, f)
+	respondCreated(w, "/api/me/favorites", placeID, f, err)
 }
 
 // PATCH (partial) and PUT (full) /api/me/favorites/{place_id}; the note is the only editable field.

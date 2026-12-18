@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { ErrorBox } from '../components/ui.jsx';
-import { safeNext } from '../components/RequireAuth.jsx';
+import { safeNext, withNext } from '../components/RequireAuth.jsx';
 
 export default function Signup() {
   const { token, signup } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const next = safeNext(searchParams.get('next'));
+  const rawNext = searchParams.get('next');
+  const next = safeNext(rawNext);
   const [form, setForm] = useState({ username: '', password: '', confirm: '' });
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -56,7 +57,7 @@ export default function Signup() {
         {error && <ErrorBox message={error.message} details={error.details} />}
         <button type="submit" disabled={submitting}>{submitting ? 'Creating…' : 'Sign up'}</button>
       </form>
-      <p>Already registered? <Link to={`/login${searchParams.get('next') ? `?next=${encodeURIComponent(next)}` : ''}`}>Log in</Link></p>
+      <p>Already registered? <Link to={withNext('/login', rawNext ? next : '')}>Log in</Link></p>
     </section>
   );
 }

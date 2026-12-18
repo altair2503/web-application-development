@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 
 // Runs an async function (a service call) whenever `deps` change.
-// Returns { data, error, loading, reload, setData }. Pass enabled=false to skip loading.
+// Returns { data, error, status, loading, reload, setData }. `status` is the HTTP status of a failed call.
+// Pass enabled=false to skip loading.
 export function useAsync(fn, deps, enabled = true) {
   const [state, setState] = useState({ data: null, error: '', loading: enabled });
   const [version, setVersion] = useState(0);
@@ -16,7 +17,7 @@ export function useAsync(fn, deps, enabled = true) {
     setState((s) => ({ ...s, loading: true, error: '' }));
     fn()
       .then((data) => active && setState({ data, error: '', loading: false }))
-      .catch((err) => active && setState({ data: null, error: err.message, loading: false }));
+      .catch((err) => active && setState({ data: null, error: err.message, status: err.status, loading: false }));
     return () => {
       active = false;
     };
